@@ -17,14 +17,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
       - name: Compile and verify APK
         run: |
           unzip -q FLASH-GFX-PRO-Actions.zip -d project
-          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
           cd project
           javac -d checks app/src/main/java/ng/flash/pro/Coach.java checks/CoachTest.java
           java -ea -cp checks ng.flash.pro.CoachTest
