@@ -1,0 +1,75 @@
+name: Android 13 APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Compile and verify APK
+        run: |
+          unzip -q FLASH-GFX-PRO-Actions.zip -d project
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          cd project
+          javac -d checks app/src/main/java/ng/flash/pro/Coach.java checks/CoachTest.java
+          java -ea -cp checks ng.flash.pro.CoachTest
+          gradle --no-daemon :app:assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../FLASH-GFX-PRO-ci.apk
+          cd ..
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --verbose --print-certs FLASH-GFX-PRO-ci.apk
+          "$tools/zipalign" -c 4 FLASH-GFX-PRO-ci.apk
+          "$tools/aapt" dump badging FLASH-GFX-PRO-ci.apk | grep "targetSdkVersion:'33'"
+          sha256sum FLASH-GFX-PRO-ci.apk > SHA256SUMS
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          script: bash project/checks/smoke.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-apk
+          path: |
+            FLASH-GFX-PRO-ci.apk
+            SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android13-diagnostics
+          path: diagnostics/
+          if-no-files-found: ignore
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-apk
+      - name: Publish tested beta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c SHA256SUMS
+          gh release create "beta-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" FLASH-GFX-PRO-ci.apk SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "FLASH GFX PRO • Android 13 test build $GITHUB_RUN_NUMBER" --notes "Debug-signed companion. Install and launch checked on an Android 13 emulator. Physical itel compatibility and game performance remain unverified."
