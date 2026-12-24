@@ -1,4 +1,4 @@
-# FLASH GFX PRO 3
+# FLASH GFX PRO 4
 Native Android companion for com.tencent.igfit. Android 13 is the test target. No game files, input automation or internet permission. This build installs separately. Stop any older monitoring service first.
 
 ## Use
@@ -9,3 +9,6 @@ In Status, authorize this package separately. Scan after starting Shizuku. With 
 
 ## Build
 Unzip the source bundle. Use Gradle 8.9, Android SDK 35 and JDK 17 to run gradle :app:assembleDebug. CI uses an Android 13 emulator for launch, overlay and simulated temperature tests. Debug signing may vary across runners. Physical device and Shizuku verification require a compatible phone.
+
+## Version 4 diagnostics
+Scan files now works while FLASH is closed. The floating Scan tab reads a SurfaceFlinger snapshot while FLASH is visible. The two most recent reports stay on the phone. With file reading enabled it checks selected numeric graphics fields in accessible INI and log files in the game's external Android data directory on the main user profile. It skips private storage and binary packages. The file search is capped at 32 files and 4 MiB total. No screen pixels or raw logs are saved. An output buffer matching display size cannot establish internal 3D render scale. The CI window measurement uses the companion's own window on a clean emulator.
