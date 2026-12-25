@@ -2,7 +2,7 @@ name: Android 13 APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [research-lab-v1]
 permissions:
   contents: read
 jobs:
@@ -25,8 +25,8 @@ jobs:
           unzip -q FLASH-GFX-PRO-Actions.zip -d project
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
           cd project
-          javac -d checks app/src/main/java/ng/flash/pro/Coach.java checks/CoachTest.java
-          java -ea -cp checks ng.flash.pro.CoachTest
+          javac -d checks app/src/main/java/ng/flash/lab/Signal.java checks/Test.java
+          java -ea -cp checks ng.flash.lab.Test
           gradle --no-daemon :app:assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk ../FLASH-GFX-PRO-ci.apk
           cd ..
@@ -71,4 +71,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c SHA256SUMS
-          gh release create "beta-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" FLASH-GFX-PRO-ci.apk SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "FLASH GFX PRO • Android 13 test build $GITHUB_RUN_NUMBER" --notes "Debug-signed companion. Install and launch checked on an Android 13 emulator. Physical itel compatibility and game performance remain unverified."
+          mv FLASH-GFX-PRO-ci.apk FLASH-Research-Lab-V1.apk
+          sha256sum FLASH-Research-Lab-V1.apk > SHA256SUMS
+          gh release create "lab-v1-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" FLASH-Research-Lab-V1.apk SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "FLASH Research Lab V1 • Android 13 build $GITHUB_RUN_NUMBER" --notes "Debug-signed companion. Install and launch checked on an Android 13 emulator. Physical itel compatibility and game performance remain unverified."
