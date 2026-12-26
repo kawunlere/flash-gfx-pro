@@ -1,8 +1,8 @@
-name: Android 13 APK
+name: Community Android beta
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [community-beta]
 permissions:
   contents: read
 jobs:
@@ -57,8 +57,33 @@ jobs:
           name: Android13-diagnostics
           path: diagnostics/
           if-no-files-found: ignore
-  publish:
+  android10:
     needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-apk
+      - run: sha256sum -c SHA256SUMS
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          arch: x86_64
+          script: |
+            adb install FLASH-GFX-PRO-ci.apk
+            adb shell am start -W -n ng.flash.community/ng.flash.pro.Main
+            sleep 4
+            adb shell pidof ng.flash.community
+            adb shell uiautomator dump /sdcard/community.xml
+            adb exec-out cat /sdcard/community.xml | grep 'Resolution'
+  publish:
+    needs: android10
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -71,4 +96,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c SHA256SUMS
-          gh release create "beta-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" FLASH-GFX-PRO-ci.apk SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "FLASH GFX PRO • Android 13 test build $GITHUB_RUN_NUMBER" --notes "Debug-signed companion. Install and launch checked on an Android 13 emulator. Physical itel compatibility and game performance remain unverified."
+          mv FLASH-GFX-PRO-ci.apk FLASH-GFX-Community-beta1.apk
+          sha256sum FLASH-GFX-Community-beta1.apk > SHA256SUMS
+          gh release create "community-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" FLASH-GFX-Community-beta1.apk SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "FLASH GFX Community • Free beta 1 • Build $GITHUB_RUN_NUMBER" --notes "Debug-signed companion. Install and launch checked on Android 10 and 13 emulators. Sharpening requires Android 13+. Physical device compatibility and game performance remain unverified."
