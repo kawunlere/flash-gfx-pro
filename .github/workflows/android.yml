@@ -1,8 +1,8 @@
-name: FLASH GFX PRO Beta 2
+name: FLASH GFX PRO Beta 3
 on:
   workflow_dispatch:
   push:
-    branches: [public-beta-2]
+    branches: [public-beta-3]
 permissions:
   contents: read
 jobs:
@@ -77,11 +77,11 @@ jobs:
           arch: x86_64
           script: |
             adb install FLASH-GFX-PRO-ci.apk
-            adb shell am start -W -n ng.flash.gfx.beta2/ng.flash.pro.Main
+            adb shell am start -W -n ng.flash.gfx.beta3/ng.flash.pro.Main
             sleep 4
-            adb shell pidof ng.flash.gfx.beta2
+            adb shell pidof ng.flash.gfx.beta3
             adb shell uiautomator dump /sdcard/flash.xml
-            adb exec-out cat /sdcard/flash.xml | grep 'Phone setup'
+            adb exec-out cat /sdcard/flash.xml | grep 'GFX TOOL'
   publish:
     needs: android10
     runs-on: ubuntu-latest
@@ -96,6 +96,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c SHA256SUMS
-          mv FLASH-GFX-PRO-ci.apk FLASH-GFX-PRO-Beta2.apk
-          sha256sum FLASH-GFX-PRO-Beta2.apk > SHA256SUMS
-          gh release create "beta2-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" FLASH-GFX-PRO-Beta2.apk SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "FLASH GFX PRO • Public Beta 2 • Build $GITHUB_RUN_NUMBER" --notes "Debug-signed companion. Install and launch checked on Android 10 and 13 emulators. Sharpening requires Android 13+. Physical device compatibility and game performance remain unverified."
+          mv FLASH-GFX-PRO-ci.apk FLASH-GFX-PRO-Beta3.apk
+          sha256sum FLASH-GFX-PRO-Beta3.apk > SHA256SUMS
+          gh release create "beta3-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" FLASH-GFX-PRO-Beta3.apk SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "FLASH GFX PRO • Public Beta 3 • Build $GITHUB_RUN_NUMBER" --notes "Debug-signed companion. Install and launch checked on Android 10 and 13 emulators. Sharpening requires Android 13+. Physical device compatibility and game performance remain unverified."
